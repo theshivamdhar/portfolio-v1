@@ -8,15 +8,12 @@ import SmoothScroll from './components/layout/SmoothScroll';
 import Navbar, { SECTIONS } from './components/layout/Navbar';
 import ScrollIndicator from './components/layout/ScrollIndicator';
 import Cover from './components/sections/Cover';
-import DotStory from './components/dots/DotStory';
-import DotEdge from './components/dots/DotEdge';
 import DotTransition from './components/dots/DotTransition';
 import Dot from './components/mascot/Dot';
 import { goToSection } from './lib/navigate';
-import Philosophy from './components/sections/Philosophy';
 import Work from './components/sections/Work';
+import About from './components/sections/About';
 import CV from './components/sections/CV';
-import Life from './components/sections/Life';
 import Contact from './components/sections/Contact';
 
 const KONAMI = ['ArrowUp','ArrowUp','ArrowDown','ArrowDown','ArrowLeft','ArrowRight','ArrowLeft','ArrowRight','b','a'];
@@ -120,13 +117,9 @@ export default function App() {
 
       <main id="main">
         <Cover />
-        <DotEdge from="paper" to="ink" />
-        <DotStory />
-        <DotEdge from="ink" to="paper" />
-        <Philosophy />
         <Work />
+        <About />
         <CV />
-        <Life />
         <Contact />
       </main>
 

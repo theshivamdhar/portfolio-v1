@@ -1,17 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { useCanvasLoop, type Frame } from '../../hooks/useCanvasLoop';
+import { journeyTarget, type Mode } from './journey';
 
 /** "Dot": the red full stop from "DHAR.", come to life. */
 
-const GREETING = 'psst. i’m dot. i’m the full stop after “dhar”.';
 const SECTION_LINES: Record<string, string> = {
-  hero: 'hi. scroll down, it gets good.',
-  philosophy: 'these notes were written after midnight.',
-  projects: 'keep scrolling. they slide in one by one.',
-  experience: 'the honest version. promise.',
-  life: 'yes, that really is Taylor Otwell.',
-  contact: 'go on, say hello. he reads everything.',
+  about: 'scroll slowly. i’ll do the tricks.',
+  experience: 'i’m running the printer.',
+  contact: 'go on, press it. he reads everything.',
 };
 const POKES = ['hey!', 'that tickles.', 'i used to be punctuation.', 'poke me again. i dare you.', 'ok, now go see the work.'];
 const HIDDEN_KEY = 'dot-hidden';
@@ -22,7 +19,11 @@ function readHidden() {
   try { return sessionStorage.getItem(HIDDEN_KEY) === '1'; } catch { return false; }
 }
 
-function DotBody({ hopAt, still }: { hopAt: { current: number }; still: boolean }) {
+function DotBody({ hopAt, still, look: journey }: {
+  hopAt: { current: number };
+  still: boolean;
+  look: { current: { color: string; face: number; shadow: number } };
+}) {
   const ref = useRef<HTMLCanvasElement>(null);
   const look = useRef({ x: 0, y: 0 });
   const lastMove = useRef(0);
@@ -50,7 +51,8 @@ function DotBody({ hopAt, still }: { hopAt: { current: number }; still: boolean 
     const R = 29 * s;
 
     // shadow
-    ctx.fillStyle = 'rgba(20,17,13,0.18)';
+    const { color, face, shadow } = journey.current;
+    ctx.fillStyle = `rgba(20,17,13,${0.18 * shadow})`;
     ctx.beginPath();
     ctx.ellipse(cx, 90 * s, (24 - hop * 0.5) * s, 4 * s, 0, 0, TAU);
     ctx.fill();
@@ -71,7 +73,7 @@ function DotBody({ hopAt, still }: { hopAt: { current: number }; still: boolean 
         body.arc(cx + x, cy + y, r, 0, TAU);
       }
     }
-    ctx.fillStyle = '#C92A1C';
+    ctx.fillStyle = color;
     ctx.fill(body);
 
     // eyes follow the pointer
@@ -90,6 +92,7 @@ function DotBody({ hopAt, still }: { hopAt: { current: number }; still: boolean 
     look.current.y += (ty - look.current.y) * Math.min(1, 0.16 * dt);
 
     const blink = !still && time % 4.2 < 0.13;
+    ctx.globalAlpha = face; // the full stop has no face until it escapes
     for (const side of [-1, 1]) {
       const ex = cx + side * 11 * s + look.current.x * 2.5 * s;
       const ey = cy - 5 * s + look.current.y * 2.5 * s;
@@ -111,8 +114,10 @@ function DotBody({ hopAt, still }: { hopAt: { current: number }; still: boolean 
       }
     }
 
-    if (asleep) {
-      ctx.fillStyle = '#C92A1C';
+    ctx.globalAlpha = 1;
+
+    if (asleep && face > 0.9) {
+      ctx.fillStyle = color;
       for (let k = 0; k < 3; k++) {
         const f = (time * 0.35 + k / 3) % 1;
         ctx.globalAlpha = 1 - f;
@@ -122,7 +127,7 @@ function DotBody({ hopAt, still }: { hopAt: { current: number }; still: boolean 
       }
       ctx.globalAlpha = 1;
     }
-  }, [hopAt, still]);
+  }, [hopAt, still, journey]);
 
   useCanvasLoop(ref, draw, still);
   return <canvas ref={ref} className="dot-pal-canvas" aria-hidden="true" />;
@@ -132,30 +137,74 @@ export default function Dot({ section }: { section: string }) {
   const still = useReducedMotion() ?? false;
   const [hidden, setHidden] = useState(readHidden);
   const [line, setLine] = useState('');
+  const [mode, setMode] = useState<Mode>(still ? 'corner' : 'home');
+  const wrap = useRef<HTMLDivElement>(null);
+  const look = useRef({ color: '#C92A1C', face: still ? 1 : 0, shadow: still ? 1 : 0 });
   const hopAt = useRef(-10000);
   const pokes = useRef(0);
-  const greeted = useRef(false);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const spoken = useRef(new Set<string>());
 
-  const say = useCallback((text: string, ms = 4200) => {
+  const say = useCallback((text: string, ms = 3600) => {
     clearTimeout(timer.current);
     setLine(text);
     timer.current = setTimeout(() => setLine(''), ms);
   }, []);
   useEffect(() => () => clearTimeout(timer.current), []);
 
-  // one remark per section, the first time the visitor arrives there
+  // one remark per section, only while Dot is resting where its bubble fits
+  const resting = mode === 'corner' || mode === 'print';
   useEffect(() => {
-    if (hidden) return;
-    if (!greeted.current) {
-      const t = setTimeout(() => { greeted.current = true; spoken.current.add('hero'); say(GREETING, 5200); }, 3200);
-      return () => clearTimeout(t);
-    }
-    if (spoken.current.has(section) || !SECTION_LINES[section]) return;
-    const t = setTimeout(() => { spoken.current.add(section); say(SECTION_LINES[section]); }, 900);
+    const key = mode === 'landed' ? 'contact' : section;
+    if (hidden || (!resting && mode !== 'landed') || spoken.current.has(key) || !SECTION_LINES[key]) return;
+    const t = setTimeout(() => { spoken.current.add(key); say(SECTION_LINES[key]); }, 700);
     return () => clearTimeout(t);
-  }, [section, hidden, say]);
+  }, [section, hidden, resting, mode, say]);
+
+  // ── the journey: every frame, ease toward wherever the page says Dot should be ──
+  useEffect(() => {
+    const body = document.body;
+    const clear = () => body.classList.remove('dot-journey', 'dot-away', 'dot-landed');
+    if (hidden || still) { clear(); return; }
+
+    let frame = 0, last = performance.now(), current: Mode = 'home';
+    const pos = { x: -100, y: -100, size: 10, alpha: 0 };
+    const tick = (now: number) => {
+      const dt = Math.min(3, (now - last) / 16.7);
+      last = now;
+      const t = journeyTarget(current);
+      if (t.mode !== current) {
+        if (t.mode === 'burst') window.dispatchEvent(new Event('dot-burst'));
+        if (current === 'home') { pos.x = t.from?.x ?? t.x; pos.y = t.from?.y ?? t.y; pos.size = t.from?.size ?? t.size; }
+        if (t.mode === 'landed' || t.mode === 'burst') hopAt.current = now;
+        current = t.mode;
+        setMode(t.mode);
+        if (t.mode !== 'corner' && t.mode !== 'print' && t.mode !== 'landed') setLine('');
+      }
+      const k = 1 - Math.pow(1 - t.follow, dt);
+      pos.x += (t.x - pos.x) * k;
+      pos.y += (t.y - pos.y) * k;
+      pos.size += (t.size - pos.size) * k;
+      pos.alpha += (t.alpha - pos.alpha) * (1 - Math.pow(0.75, dt));
+      look.current.color = t.color;
+      look.current.face = t.face;
+      look.current.shadow = t.shadow;
+
+      const el = wrap.current;
+      if (el) {
+        // the canvas is 80px; the body centre sits at (40, 46.7) and is 48px wide
+        el.style.transform = `translate3d(${pos.x - 40}px, ${pos.y - 46.7}px, 0) scale(${pos.size / 48})`;
+        el.style.opacity = String(current === 'home' ? 0 : pos.alpha);
+      }
+      body.classList.add('dot-journey');
+      body.classList.toggle('dot-away', current !== 'home');
+      // "landed": the button fills once Dot has actually arrived
+      body.classList.toggle('dot-landed', current === 'landed' && Math.hypot(t.x - pos.x, t.y - pos.y) < 40);
+      frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => { cancelAnimationFrame(frame); clear(); };
+  }, [hidden, still]);
 
   const setHiddenSaved = (value: boolean) => {
     setHidden(value);
@@ -169,12 +218,30 @@ export default function Dot({ section }: { section: string }) {
   }
 
   return (
-    <div className={`dot-pal${line ? ' talking' : ''}`}>
+    <>
+      <div ref={wrap} className={`dot-pal mode-${still ? 'still' : mode}`}>
+        <button
+          type="button"
+          className="dot-pal-body"
+          data-cursor="link"
+          tabIndex={resting || still ? 0 : -1}
+          aria-label="Poke Dot, the site mascot"
+          onClick={() => {
+            hopAt.current = performance.now();
+            say(POKES[pokes.current++ % POKES.length], 2600);
+          }}
+        >
+          <DotBody hopAt={hopAt} still={still} look={look} />
+        </button>
+        {(resting || still) && (
+          <button type="button" className="dot-pal-close" onClick={() => setHiddenSaved(true)} aria-label="Hide Dot">×</button>
+        )}
+      </div>
       <AnimatePresence>
         {line && (
           <motion.p
             key={line}
-            className="dot-pal-bubble"
+            className={`dot-pal-bubble${mode === 'landed' ? ' over-button' : ''}`}
             role="status"
             initial={{ opacity: 0, y: 8, scale: 0.92 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
@@ -185,19 +252,6 @@ export default function Dot({ section }: { section: string }) {
           </motion.p>
         )}
       </AnimatePresence>
-      <button
-        type="button"
-        className="dot-pal-body"
-        data-cursor="link"
-        aria-label="Poke Dot, the site mascot"
-        onClick={() => {
-          hopAt.current = performance.now();
-          say(POKES[pokes.current++ % POKES.length], 2600);
-        }}
-      >
-        <DotBody hopAt={hopAt} still={still} />
-      </button>
-      <button type="button" className="dot-pal-close" onClick={() => setHiddenSaved(true)} aria-label="Hide Dot">×</button>
-    </div>
+    </>
   );
 }

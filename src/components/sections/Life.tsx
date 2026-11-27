@@ -1,8 +1,5 @@
 import WashiTape from '../ui/WashiTape';
-import { PrintRevealBlock } from '../ui/PrintReveal';
 import { DevelopImage } from '../ui/DevelopImage';
-import DotField from '../dots/DotField';
-import DotChapter from '../dots/DotChapter';
 import LazyVideo from '../ui/LazyVideo';
 
 // One white-bordered photo with a handwritten caption.
@@ -33,30 +30,10 @@ function Polaroid({ src, alt, caption, width, maxH, rot = 0, delay = 0, position
   );
 }
 
-export default function Life() {
+/** Every Life photo and note, shown from the "Off the clock" sheet. */
+export default function LifeAlbum() {
   return (
-    <section className="sheet" data-section="life" data-screen-label="05 Life">
-
-      <DotField sticky />
-
-      <div className="sheet-inner">
-        <DotChapter word="life." note="the part away from the keyboard." />
-
-        {/* ── Section header — unchanged ── */}
-        <header className="sec-head">
-          <div className="sec-num ink-bleed">05</div>
-          <div>
-            <PrintRevealBlock style={{ display: 'block' }} delay={0}>
-              <span className="sec-title">Beyond &amp; The Screen</span>
-            </PrintRevealBlock>
-            <div style={{ marginTop: 10, display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-              <span className="notes-header-badge">photographs · misc.</span>
-              <span className="notes-header-badge" style={{ color: 'var(--red)', borderColor: 'var(--red)' }}>field notes</span>
-              <span className="notes-header-badge">2025–2026</span>
-            </div>
-          </div>
-          <div className="sec-meta">photographs · margins · misc.</div>
-        </header>
+    <div className="album-full">
 
         <div className="life-page">
 
@@ -199,7 +176,6 @@ export default function Life() {
           </div>
 
         </div>
-      </div>
-    </section>
+    </div>
   );
 }

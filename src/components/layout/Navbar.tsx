@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { whatsappUrl } from '../../lib/contact';
 
 interface NavbarProps {
   active: string;
@@ -7,11 +8,10 @@ interface NavbarProps {
 
 const SECTIONS = [
   { id: 'hero',       num: '01', label: 'Cover' },
-  { id: 'philosophy', num: '02', label: 'Philosophy' },
-  { id: 'projects',   num: '03', label: 'Work' },
+  { id: 'projects',   num: '02', label: 'Work' },
+  { id: 'about',      num: '03', label: 'About' },
   { id: 'experience', num: '04', label: 'CV' },
-  { id: 'life',       num: '05', label: 'Life' },
-  { id: 'contact',    num: '06', label: 'Contact' },
+  { id: 'contact',    num: '05', label: 'Contact' },
 ];
 
 export { SECTIONS };
@@ -51,12 +51,14 @@ export default function Navbar({ active, onJump }: NavbarProps) {
             {s.label}
           </button>
         ))}
+        <a className="nav-talk" href={whatsappUrl} target="_blank" rel="noopener noreferrer">Let&apos;s talk</a>
       </nav>
 
       {/* Phone: solid top bar + full-screen menu */}
       <div className="mnav-bar">
         <button className="mnav-logo" onClick={(e) => go('hero', e)} aria-label="Back to top">SD<span>.</span></button>
         <span className="mnav-current">{SECTIONS.find((s) => s.id === active)?.label}</span>
+        <a className="mnav-talk" href={whatsappUrl} target="_blank" rel="noopener noreferrer">Let&apos;s talk</a>
         <button
           className="mnav-toggle"
           onClick={() => setOpen((o) => !o)}
@@ -73,7 +75,7 @@ export default function Navbar({ active, onJump }: NavbarProps) {
             <span>{s.num}</span>{s.label}
           </button>
         ))}
-        <a tabIndex={open ? 0 : -1} href="mailto:workwithshivamd@gmail.com" className="mnav-cta">Let&apos;s talk</a>
+        <a tabIndex={open ? 0 : -1} href={whatsappUrl} target="_blank" rel="noopener noreferrer" className="mnav-cta" onClick={() => setOpen(false)}>Let&apos;s talk</a>
       </div>
     </>
   );

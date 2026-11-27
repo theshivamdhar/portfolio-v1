@@ -1,9 +1,6 @@
 import { motion, useInView, useReducedMotion, useScroll, useTransform, type MotionStyle } from 'framer-motion';
 import { useRef, useState, useEffect } from 'react';
 import { tools } from '../../data/content';
-import DotField from '../dots/DotField';
-import DotChapter from '../dots/DotChapter';
-import { PrintRevealBlock } from '../ui/PrintReveal';
 import { DrawCircle } from '../ui/DrawCircle';
 import { AnimatedStrike } from '../ui/AnimatedStrike';
 
@@ -44,7 +41,8 @@ function ToolsBoard() {
   );
 }
 
-export default function Philosophy() {
+/** The whole Philosophy notebook and tool kit, shown from the "How I think" sheet. */
+export default function PhilosophyNotebook() {
   const toolsTrackRef = useRef<HTMLDivElement>(null);
   const isReducedMotion = useReducedMotion();
 
@@ -92,26 +90,7 @@ export default function Philosophy() {
   };
 
   return (
-    <section className="sheet" data-section="philosophy" data-screen-label="02 Philosophy">
-      <DotField sticky />
-
-      <div className="sheet-inner">
-        <DotChapter word="think." note="hover me. tap to blow it apart." />
-        <header className="sec-head">
-          <div className="sec-num ink-bleed">02</div>
-          <div>
-            {/* Printing press reveal (Interaction #3) */}
-            <PrintRevealBlock style={{ display: 'block' }} delay={0}>
-              <span className="sec-title">On Making, &amp; Other Quiet Religions</span>
-            </PrintRevealBlock>
-            <div style={{ marginTop: 10, display: 'flex', gap: 8 }}>
-              <span className="notes-header-badge">notebook · spiral-bound</span>
-              <span className="notes-header-badge" style={{ color: 'var(--red)', borderColor: 'var(--red)' }}>2 a.m. edition</span>
-              <span className="notes-header-badge">pen · cheap red bic</span>
-            </div>
-          </div>
-          <div className="sec-meta">page 14 / 14 · used</div>
-        </header>
+    <div className="notebook-full">
 
         <div className="notes-page">
           {/* coffee stain — fades in 2s after scroll, click to spread (decorative, behind content) */}
@@ -354,7 +333,6 @@ export default function Philosophy() {
             </div>
           </div>
         </div>
-      </div>
-    </section>
+    </div>
   );
 }

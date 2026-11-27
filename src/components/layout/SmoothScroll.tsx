@@ -1,20 +1,21 @@
 import { useEffect } from 'react';
 import Lenis from 'lenis';
+import { setLenis } from '../../lib/lenis';
 
 export default function SmoothScroll() {
   useEffect(() => {
     const lenis = new Lenis({
-      duration: 1.2,
+      duration: 0.8, // quick enough to feel attached to the hand
       easing: (t: number) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
     });
+    setLenis(lenis);
 
-    const raf = (time: number) => {
+    let frame = requestAnimationFrame(function raf(time: number) {
       lenis.raf(time);
-      requestAnimationFrame(raf);
-    };
-    requestAnimationFrame(raf);
+      frame = requestAnimationFrame(raf);
+    });
 
-    return () => { lenis.destroy(); };
+    return () => { cancelAnimationFrame(frame); setLenis(null); lenis.destroy(); };
   }, []);
 
   return null;

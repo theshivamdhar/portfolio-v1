@@ -1,4 +1,8 @@
 import { useRef, useState } from 'react';
+import ShotColumn from '../ui/ShotColumn';
+import WorkPhone from './WorkPhone';
+import { useSnapPages } from '../../hooks/useSnapPages';
+import { goToSection } from '../../lib/navigate';
 import { motion, useReducedMotion, useScroll, useTransform, useMotionValueEvent } from 'framer-motion';
 import Stamp from '../ui/Stamp';
 import { useMagnet } from '../../hooks/useMagnet';
@@ -6,7 +10,6 @@ import WashiTape from '../ui/WashiTape';
 import { DevelopImage } from '../ui/DevelopImage';
 import CountUp from '../ui/CountUp';
 import DotField from '../dots/DotField';
-import DotChapter from '../dots/DotChapter';
 import { projects, type Stat } from '../../data/content';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 
@@ -106,7 +109,9 @@ function ProjectMedia({ p, idx, total, stampAngle }: { p: Project; idx: number; 
       <div className="proj-edition xl">
         Ed. {String(idx + 1).padStart(2, '0')}<span className="of">/ {String(total).padStart(2, '0')}</span>
       </div>
-      {p.img ? (
+      {p.shots ? (
+        <ShotColumn shots={p.shots} name={p.name.replace(/\.$/, '')} />
+      ) : p.img ? (
         <motion.div
           className={`proj-image ${p.mobile ? 'mobile' : ''}`}
           data-cursor="photo"
@@ -221,13 +226,14 @@ function ProjectPanel({ p, idx, total }: { p: Project; idx: number; total: numbe
   return (
     <article
       className="showcase-panel"
+      data-panel
       style={{ ...accentStyle(p), flex: `0 0 ${100 / total}%` }}
       data-cursor={p.link ? 'open' : undefined}
       data-accent={p.link ? p.accent : undefined}
       onClick={openProject}
     >
       <div className="sp-inner">
-        <ProjectMedia p={p} idx={idx} total={total} stampAngle={idx % 2 ? 6 : -6} />
+        <ProjectMedia p={p} idx={idx} total={projects.length} stampAngle={idx % 2 ? 6 : -6} />
         <ProjectText p={p} />
       </div>
     </article>
@@ -237,12 +243,15 @@ function ProjectPanel({ p, idx, total }: { p: Project; idx: number; total: numbe
 function ProjectShowcase() {
   const ref = useRef<HTMLDivElement>(null);
   const n = projects.length;
+  const stops = projects.map((_, i) => i / (n - 1));
+  const accents = projects.map((p) => p.accent);
+  const labels = projects.map((p) => ({ short: p.n, long: p.name }));
   const { scrollYProgress } = useScroll({ target: ref, offset: ['start start', 'end end'] });
   const x = useTransform(scrollYProgress, [0, 1], ['0%', `-${((n - 1) / n) * 100}%`]);
-  const barOpacity = useTransform(scrollYProgress, [0, 0.02, 0.98, 1], [0, 1, 1, 0]);
-  const barColor = useTransform(scrollYProgress, projects.map((_, i) => i / (n - 1)), projects.map((p) => p.accent));
+  const barColor = useTransform(scrollYProgress, stops, accents);
   const [active, setActive] = useState(0);
   useMotionValueEvent(scrollYProgress, 'change', (v) => setActive(Math.min(n - 1, Math.max(0, Math.round(v * (n - 1))))));
+  useSnapPages(ref, n);
 
   const goTo = (i: number) => {
     const el = ref.current;
@@ -252,28 +261,33 @@ function ProjectShowcase() {
   };
 
   return (
-    <div ref={ref} className="showcase" style={{ height: `${n * 100}vh` }}>
+    <div ref={ref} className="showcase" data-showcase style={{ height: `${n * 85 + 15}vh` }}>
       <div className="showcase-sticky">
-        <DotField color={projects[active].accent} />
+        <DotField color={accents[active]} />
         <motion.div className="showcase-track" style={{ x, width: `${n * 100}%` }}>
           {projects.map((p, i) => <ProjectPanel key={p.name} p={p} idx={i} total={n} />)}
         </motion.div>
-        <motion.div className="showcase-progress" style={{ opacity: barOpacity }}>
-          <nav className="showcase-index" aria-label="Projects">
-            {projects.map((p, i) => (
-              <button
-                key={p.name}
-                type="button"
-                className={i === active ? 'on' : ''}
-                style={i === active ? { borderBottomColor: p.accent } : undefined}
-                onClick={() => goTo(i)}
-                aria-label={`Go to ${p.name}`}
-                aria-current={i === active}
-              >{p.n}</button>
-            ))}
-          </nav>
-          <div className="showcase-rule"><motion.i style={{ scaleX: scrollYProgress, background: barColor }} /></div>
-        </motion.div>
+        <div className="showcase-progress">
+          <div className="showcase-foot">
+            <span className="sf-title"><b>02</b> Selected works</span>
+            <nav className="showcase-index" aria-label="Projects">
+              {labels.map((l, i) => (
+                <button
+                  key={l.long}
+                  type="button"
+                  className={i === active ? 'on' : ''}
+                  style={i === active ? { borderBottomColor: accents[i] } : undefined}
+                  onClick={() => goTo(i)}
+                  aria-label={`Go to ${l.long}`}
+                  aria-current={i === active}
+                >{l.short}</button>
+              ))}
+            </nav>
+            <span className="sf-count" aria-live="polite">{active + 1} / {n}</span>
+            <button type="button" className="sf-skip" onClick={(e) => goToSection('about', e)}>Skip work →</button>
+          </div>
+          <div className="showcase-rule" data-rule><motion.i style={{ scaleX: scrollYProgress, background: barColor }} /></div>
+        </div>
       </div>
     </div>
   );
@@ -281,15 +295,18 @@ function ProjectShowcase() {
 
 export default function Work() {
   const reduced = useReducedMotion();
-  const pinned = useMediaQuery('(min-width: 1024px) and (min-height: 700px)') && !reduced;
+  const pinned = useMediaQuery('(min-width: 1024px) and (min-height: 600px)') && !reduced;
+  // anything smaller than the desktop layout, as long as the screen is tall enough to pin
+  const touchPinned = useMediaQuery('(min-height: 520px)') && !reduced && !pinned;
+  const list = !pinned && !touchPinned;
 
   return (
-    <section className={`sheet${pinned ? ' work-sheet' : ''}`} data-section="projects" data-screen-label="03 Projects">
-      {!pinned && <DotField sticky />}
+    <section className={`sheet${pinned ? ' work-sheet' : ''}${touchPinned ? ' work-sheet mshow-sheet' : ''}`} data-section="projects" data-screen-label="02 Projects">
+      {list && <DotField sticky />}
+      {list && (
       <div className="sheet-inner">
-        <DotChapter word="make." note="eight pieces of work. scroll on." />
         <header className="sec-head" style={{ alignItems: 'stretch' }}>
-          <div className="sec-num ink-bleed">03</div>
+          <div className="sec-num ink-bleed">02</div>
           <div>
             <motion.div
               className="drop-block"
@@ -302,13 +319,13 @@ export default function Work() {
               Selected Works /
             </motion.div>
             <div className="sec-title" style={{ fontSize: 'clamp(28px, 3.4vw, 44px)', marginTop: 4 }}>
-              in chronological disarray
+              client work first
             </div>
           </div>
           <div className="sec-meta">{projects.length} of ∞ · the rest live on github</div>
         </header>
 
-        {!pinned && projects.map((p, i) => (
+        {projects.map((p, i) => (
           <div key={p.name}>
             <ProjectSpread p={p} idx={i} total={projects.length} />
             {i < projects.length - 1 && (
@@ -323,7 +340,19 @@ export default function Work() {
           </div>
         ))}
       </div>
+      )}
       {pinned && <ProjectShowcase />}
+      {touchPinned && (
+        <WorkPhone
+          accentStyle={(i) => accentStyle(projects[i])}
+          renderProject={(i) => (
+            <>
+              <ProjectMedia p={projects[i]} idx={i} total={projects.length} stampAngle={i % 2 ? 6 : -6} />
+              <ProjectText p={projects[i]} />
+            </>
+          )}
+        />
+      )}
     </section>
   );
 }
