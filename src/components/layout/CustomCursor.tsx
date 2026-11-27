@@ -1,28 +1,36 @@
 import { useEffect, useRef, useState } from 'react';
+import { useCursor, type CursorState } from '../../context/cursorState';
 
 /**
  * CustomCursor — Red dot + trailing ring cursor.
  *
- * NEW: Red ink dot trail (interaction #4)
- *   - Object pool of 12 pre-created dots
- *   - Created every 40ms of movement
- *   - Each dot: 2–4px circle, red accent, fades over 600ms
- *   - Organic feel via random sizing
- *   - Disabled on touch devices & prefers-reduced-motion
- *
- * Stamp cursor state (interaction #10 easter egg):
- *   - When body has class "cursor-stamp", show stamp emoji cursor
+ * Cursor states are driven by [data-cursor] HTML attributes on elements.
+ * Sections add data-cursor="photo|video|stamp|scan" to their containers.
+ * Links/buttons are detected automatically via mouseover.
+ * Dark section (Contact) inverts ring to cream.
  */
 
 const POOL_SIZE = 12;
 const DOT_INTERVAL_MS = 40;
 const DOT_FADE_MS = 600;
 
+const LABELS: Record<CursorState, string | null> = {
+  default: null,
+  link: null,
+  photo: 'HOLD',
+  stamp: null,
+  video: 'PLAY',
+  scan: 'SCAN',
+  open: 'OPEN',
+};
+
 export default function CustomCursor() {
   const dotRef = useRef<HTMLDivElement>(null);
   const ringRef = useRef<HTMLDivElement>(null);
-  const [hovering, setHovering] = useState(false);
   const [stampMode, setStampMode] = useState(false);
+  const [isDark, setIsDark] = useState(false);
+  const [accent, setAccent] = useState<string | null>(null);
+
   const ringPos = useRef({ x: 0, y: 0 });
   const rafRef = useRef<number>(0);
 
@@ -31,13 +39,22 @@ export default function CustomCursor() {
   const poolIndexRef = useRef(0);
   const lastDotTimeRef = useRef(0);
   const lastMousePos = useRef({ x: -999, y: -999 });
-  const isMovingRef = useRef(false);
   const idleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // Cursor context — stable setState ref so useEffect closure is safe
+  const { state: cursorState, setState } = useCursor();
+  const setStateRef = useRef(setState);
+  useEffect(() => { setStateRef.current = setState; }, [setState]);
+  const isDarkRef = useRef(false);
+  const contactElRef = useRef<Element | null>(null);
 
   useEffect(() => {
     const isTouch = window.matchMedia('(pointer: coarse)').matches;
     const isReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (isTouch) return;
+
+    // Cache Contact section element for dark detection
+    contactElRef.current = document.querySelector('[data-section="contact"]');
 
     // ─── Create dot pool ───
     if (!isReducedMotion) {
@@ -73,7 +90,6 @@ export default function CustomCursor() {
       if (!dot) return;
       poolIndexRef.current++;
 
-      // Random size 2–4px
       const size = 2 + Math.random() * 2;
       dot.style.width = `${size}px`;
       dot.style.height = `${size}px`;
@@ -81,7 +97,6 @@ export default function CustomCursor() {
       dot.style.top = `${y}px`;
       dot.style.opacity = '0.6';
       dot.style.animation = 'none';
-      // Force reflow so animation restarts
       void dot.offsetWidth;
       dot.style.animation = `inkDotFade ${DOT_FADE_MS}ms ease-out forwards`;
     };
@@ -95,19 +110,25 @@ export default function CustomCursor() {
         dotRef.current.style.top = mouseY + 'px';
       }
 
+      // Dark section detection — check if cursor is within Contact bounds
+      if (contactElRef.current) {
+        const rect = contactElRef.current.getBoundingClientRect();
+        const nowDark = mouseY >= rect.top && mouseY <= rect.bottom &&
+                        mouseX >= rect.left && mouseX <= rect.right;
+        if (nowDark !== isDarkRef.current) {
+          isDarkRef.current = nowDark;
+          setIsDark(nowDark);
+        }
+      }
+
       // Spawn trail dot
       const dx = mouseX - lastMousePos.current.x;
       const dy = mouseY - lastMousePos.current.y;
-      const moved = Math.sqrt(dx * dx + dy * dy);
-      if (moved > 2) {
+      if (Math.sqrt(dx * dx + dy * dy) > 2) {
         lastMousePos.current = { x: mouseX, y: mouseY };
-        isMovingRef.current = true;
         spawnDot(mouseX, mouseY);
-        // Reset idle timer
         if (idleTimerRef.current) clearTimeout(idleTimerRef.current);
-        idleTimerRef.current = setTimeout(() => {
-          isMovingRef.current = false;
-        }, 150);
+        idleTimerRef.current = setTimeout(() => {}, 150);
       }
     };
 
@@ -123,9 +144,16 @@ export default function CustomCursor() {
     };
     rafRef.current = requestAnimationFrame(tick);
 
+    // Cursor state from data-cursor attributes + link detection
     const onOver = (e: MouseEvent) => {
       const t = e.target as Element;
-      setHovering(!!(t?.closest('a, button, [role="button"], .scrap-item, .proj-link')));
+      const cursorEl = t?.closest('[data-cursor]');
+      const isLink = !!(t?.closest('a, button, [role="button"], .scrap-item, .proj-link'));
+      const newState: CursorState =
+        (cursorEl?.getAttribute('data-cursor') as CursorState) ||
+        (isLink ? 'link' : 'default');
+      setStateRef.current(newState);
+      setAccent(cursorEl?.getAttribute('data-accent') ?? null);
     };
 
     // Watch for body stamp-cursor class (easter egg)
@@ -143,23 +171,29 @@ export default function CustomCursor() {
       cancelAnimationFrame(rafRef.current);
       observer.disconnect();
       if (idleTimerRef.current) clearTimeout(idleTimerRef.current);
-      // Clean up dot pool
       dotPoolRef.current.forEach(d => d.parentNode?.removeChild(d));
     };
   }, []);
 
   if (typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches) return null;
 
+  const label = LABELS[cursorState];
+  const darkCls = isDark ? ' cursor-dark' : '';
+  const stampCls = stampMode ? ' stamp-mode' : '';
+
   return (
     <>
       <div
         ref={dotRef}
-        className={`custom-cursor-dot${hovering ? ' hovering' : ''}${stampMode ? ' stamp-mode' : ''}`}
+        className={`custom-cursor-dot state-${cursorState}${darkCls}${stampCls}`}
       />
       <div
         ref={ringRef}
-        className={`custom-cursor-ring${hovering ? ' hovering' : ''}${stampMode ? ' stamp-mode' : ''}`}
-      />
+        className={`custom-cursor-ring state-${cursorState}${darkCls}${stampCls}`}
+        style={accent ? ({ ['--cursor-accent' as string]: accent } as React.CSSProperties) : undefined}
+      >
+        {label && <span className="cursor-label">{label}</span>}
+      </div>
     </>
   );
 }

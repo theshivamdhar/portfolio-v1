@@ -1,6 +1,8 @@
+import { useEffect, useState } from 'react';
+
 interface NavbarProps {
   active: string;
-  onJump: (id: string) => void;
+  onJump: (id: string, from?: { clientX: number; clientY: number }) => void;
 }
 
 const SECTIONS = [
@@ -15,18 +17,64 @@ const SECTIONS = [
 export { SECTIONS };
 
 export default function Navbar({ active, onJump }: NavbarProps) {
+  const [open, setOpen] = useState(false);
+
+  // Lock page scroll and allow Esc to close while the full-screen menu is open.
+  useEffect(() => {
+    if (!open) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    document.body.classList.add('menu-open');
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
+    window.addEventListener('keydown', onKey);
+    return () => { document.body.classList.remove('menu-open'); document.body.style.overflow = prev; window.removeEventListener('keydown', onKey); };
+  }, [open]);
+
+  const go = (id: string, from?: { clientX: number; clientY: number }) => {
+    const origin = from && { clientX: from.clientX, clientY: from.clientY };
+    setOpen(false);
+    // let the scroll lock release before measuring/scrolling
+    setTimeout(() => onJump(id, origin), 50);
+  };
+
   return (
-    <nav className="navpill" aria-label="primary">
-      {SECTIONS.map((s) => (
+    <>
+      {/* Desktop / tablet pill */}
+      <nav className="navpill" aria-label="primary">
+        {SECTIONS.map((s) => (
+          <button
+            key={s.id}
+            className={active === s.id ? 'active' : ''}
+            onClick={(e) => onJump(s.id, e)}
+          >
+            <span className="nav-num">{s.num}</span>
+            {s.label}
+          </button>
+        ))}
+      </nav>
+
+      {/* Phone: solid top bar + full-screen menu */}
+      <div className="mnav-bar">
+        <button className="mnav-logo" onClick={(e) => go('hero', e)} aria-label="Back to top">SD<span>.</span></button>
+        <span className="mnav-current">{SECTIONS.find((s) => s.id === active)?.label}</span>
         <button
-          key={s.id}
-          className={active === s.id ? 'active' : ''}
-          onClick={() => onJump(s.id)}
+          className="mnav-toggle"
+          onClick={() => setOpen((o) => !o)}
+          aria-expanded={open}
+          aria-controls="mnav-menu"
+          aria-label={open ? 'Close menu' : 'Open menu'}
         >
-          <span className="nav-num">{s.num}</span>
-          {s.label}
+          <span className={open ? 'x' : ''} />
         </button>
-      ))}
-    </nav>
+      </div>
+      <div id="mnav-menu" className={`mnav-menu${open ? ' open' : ''}`} aria-hidden={!open}>
+        {SECTIONS.map((s) => (
+          <button key={s.id} tabIndex={open ? 0 : -1} className={active === s.id ? 'on' : ''} onClick={(e) => go(s.id, e)}>
+            <span>{s.num}</span>{s.label}
+          </button>
+        ))}
+        <a tabIndex={open ? 0 : -1} href="mailto:workwithshivamd@gmail.com" className="mnav-cta">Let&apos;s talk</a>
+      </div>
+    </>
   );
 }

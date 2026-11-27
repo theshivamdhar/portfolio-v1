@@ -1,6 +1,6 @@
 export const personal = {
   name: "Shivam Dhar",
-  location: "Greater Noida, India",
+  location: "Delhi, India",
   email: "workwithshivamd@gmail.com",
   github: "github.com/theshivamdhar",
   githubHandle: "theshivamdhar",
@@ -8,12 +8,24 @@ export const personal = {
   twitterHandle: "theshivamdhar",
   university: "IILM University, Greater Noida",
   degree: "B.Tech Computer Science Engineering",
+  /** Shown as a badge on the cover and contact page. Set to "" to hide it. */
+  availability: "Open to web & software internships",
 };
+
+export interface Stat {
+  value: number; label: string;
+  from?: number; decimals?: number; prefix?: string; suffix?: string; group?: boolean;
+}
 
 export const projects = [
   {
     n: "I",
-    edition: "ED. 01 / 05",
+    stats: [
+      { value: 100, suffix: '%', label: 'of data stays on your device' },
+      { value: 0, from: 99, label: 'servers involved' },
+    ],
+    accent: "#C92A1C",
+    edition: "ED. 01 / 08",
     tag: "Feature · the first one",
     name: "Chrome Screen Timer",
     dek: "Built before college started. Because I kept losing hours to YouTube.",
@@ -34,7 +46,8 @@ export const projects = [
   },
   {
     n: "II",
-    edition: "ED. 02 / 05",
+    accent: "#B7791F",
+    edition: "ED. 02 / 08",
     tag: "Feature · the one that matters",
     name: "Why Am I Broke",
     dek: "Google Sheets was boring and manual. So I fixed that.",
@@ -55,7 +68,13 @@ export const projects = [
   },
   {
     n: "III",
-    edition: "ED. 03 / 05",
+    stats: [
+      { value: 52000, label: 'files indexed per second' },
+      { value: 1, prefix: '<', suffix: 'ms', label: 'to find any file' },
+      { value: 232, label: 'test assertions' },
+    ],
+    accent: "#1F6F78",
+    edition: "ED. 03 / 08",
     tag: "Feature · the ongoing one",
     name: "Velora",
     dek: "52,000 files indexed per second. Any file found in under 1ms.",
@@ -76,7 +95,12 @@ export const projects = [
   },
   {
     n: "IV",
-    edition: "ED. 04 / 05",
+    stats: [
+      { value: 96.4, decimals: 1, suffix: '%', label: 'accuracy' },
+      { value: 3, label: 'classifiers compared' },
+    ],
+    accent: "#2B4A8B",
+    edition: "ED. 04 / 08",
     tag: "Feature · the college one",
     name: "IoT Intrusion Detection",
     dek: "College project. XGBoost, Random Forest, Decision Tree. 96.4% accuracy on the Edge-IIoT dataset.",
@@ -97,24 +121,119 @@ export const projects = [
   },
   {
     n: "V",
-    edition: "ED. 05 / 05",
+    stats: [
+      { value: 7, label: 'pages, live' },
+      { value: 4, label: 'courses covered' },
+      { value: 3, label: 'travel services' },
+    ],
+    accent: "#7A2E6B",
+    edition: "ED. 05 / 08",
     tag: "Feature · the client one",
     name: "ICCSWO Website",
-    dek: "A non-profit conference needed a website. They asked. I said yes.",
+    dek: "A non-profit cultural organisation needed a website. They asked. I said yes.",
     status: "LIVE",
     body: [
-      "Client work. A non-profit conference needed a website built fast. HTML, CSS, JavaScript.",
+      "Client work. A 7-page website for a non-profit cultural organisation, covering 4 courses and 3 travel services. HTML, CSS, JavaScript.",
       "Nothing fancy. It works. It's live. They're happy. Sometimes that's the whole job.",
     ],
     tags: ["HTML", "CSS", "JS", "Client Work", "Non-profit", "Live"],
     stamp: "Live",
     media: "PROJECT.05 · HOMEPAGE",
     tone: "crimson" as const,
-    link: null,
+    link: "iccswo.com",
     img: "/images/proj-iccswo.jpg",
     featured: false,
     mobile: false,
     aside: "someone needed it.",
+  },
+  {
+    n: "VI",
+    stats: [
+      { value: 2009, from: 1990, group: false, label: 'trading since' },
+      { value: 4, label: 'services' },
+      { value: 2, label: 'offices' },
+    ],
+    accent: "#2F6B3F",
+    edition: "ED. 06 / 08",
+    tag: "Feature · the network one",
+    name: "SPFM — Security & Facility Mgmt.",
+    dek: "A family friend runs a security firm in Delhi-NCR. Their site didn't say 'we've done this since 2009.' So I built one that does.",
+    status: "LIVE",
+    body: [
+      "Came through my network, not a stranger's inbox. SPFM has been running security and facility management across Delhi-NCR since 2009 — PSARA licensed, ISO 9001 certified — but their web presence didn't match the trust they'd actually earned.",
+      "Rebuilt it in React and Next.js. Clean hero, certifications up front, click-to-call and WhatsApp baked into the fold. Nothing needed reinventing — it just needed to look as solid as the guards standing behind it.",
+    ],
+    tags: ["React", "Next.js", "Client Work", "Security & Facility", "Live"],
+    stamp: "Live",
+    media: "PROJECT.06 · HOMEPAGE",
+    tone: "default" as const,
+    link: "spfm.in",
+    img: "/images/proj-spfm.jpg",
+    featured: false,
+    mobile: false,
+    aside: "guards approved. probably.",
+  },
+  {
+    n: "VII",
+    stats: [
+      { value: 4, label: 'people on the team' },
+    ],
+    accent: "#4A4458",
+    edition: "ED. 07 / 08",
+    tag: "Feature · the research one",
+    name: "Blockchain Banking System",
+    dek: "A blockchain-based secure digital banking transaction system. My part: the research groundwork.",
+    status: "MAJOR PROJECT",
+    body: [
+      "Major project, built around the idea of making digital banking transactions more secure with blockchain.",
+      "I conducted the literature survey and the research gap analysis for our 4-member team.",
+    ],
+    tags: ["Blockchain", "Research", "Major Project", "Team of 4"],
+    stamp: "Research",
+    media: "PROJECT.07 · RESEARCH FILE",
+    tone: "default" as const,
+    link: null,
+    img: null,
+    card: {
+      head: "Research file · major project",
+      big: "Team of 4",
+      sub: "secure digital banking transactions, on a blockchain.",
+      rows: [["My part", "Literature survey"], ["My part", "Research gap analysis"]],
+    },
+    featured: false,
+    mobile: false,
+    aside: "read first. build second.",
+  },
+  {
+    n: "VIII",
+    stats: [
+      { value: 2, label: 'branded documents' },
+    ],
+    accent: "#8A3B1F",
+    edition: "ED. 08 / 08",
+    tag: "Feature · the other client work",
+    name: "Client Work, Misc.",
+    dek: "A Next.js portfolio site for one client. Brand stationery for STINT Manpower Solutions.",
+    status: "DELIVERED",
+    body: [
+      "Built a Next.js 14 portfolio website for a client.",
+      "Designed two branded documents, a letterhead and a business card, for STINT Manpower Solutions.",
+    ],
+    tags: ["Next.js 14", "Client Work", "Brand Design"],
+    stamp: "Delivered",
+    media: "PROJECT.08 · JOB SHEET",
+    tone: "warm" as const,
+    link: null,
+    img: null,
+    card: {
+      head: "Job sheet · client work",
+      big: "2 jobs",
+      sub: "one in code, one in print.",
+      rows: [["Web", "Next.js 14 portfolio site"], ["Print", "Letterhead"], ["Print", "Business card"]],
+    },
+    featured: false,
+    mobile: false,
+    aside: "odd jobs, done properly.",
   },
 ];
 
@@ -128,19 +247,27 @@ export const experience: Array<{
 }> = [
   {
     reqLabel: "Requirement 01",
+    org: "Thiranex",
+    role: "Web development intern, remote",
+    period: "Jul 2026 — Aug 2026",
+    status: "wrapped",
+    note: "4 projects in 30 days: a portfolio, a to-do app, a weather dashboard and a capstone.",
+  },
+  {
+    reqLabel: "Requirement 02",
     org: "Scaler School of Technology",
     role: "Student intern, remote",
     period: "Apr 2024 — Jul 2024",
     status: "wrapped",
-    note: "First real internship. Remote. Short. But it counted.",
+    note: "First real internship. Built a chatbot and the Screen Timer extension.",
   },
   {
-    reqLabel: "Requirement 02",
+    reqLabel: "Requirement 03",
     org: "Buildspace — Nights & Weekends S5",
     role: "Builder, cohort member",
     period: "Jun 2024 — Jul 2024",
     status: "wrapped",
-    note: "12 weeks. 1 shipped thing. Worth every nap.",
+    note: "Developed the concept for Ledger Bot, a tool to automate ledger management. Worth every nap.",
   },
 ];
 
@@ -159,7 +286,7 @@ export const education: Array<{
     degree: "B.Tech, Computer Science",
     period: "Aug 2024 — Present",
     status: "active",
-    set: "Semester 4 of 8",
+    set: "Semester 5 of 8",
     note: "GPA is not on the rider. Skipped some lectures. Built things instead.",
   },
   {
@@ -184,7 +311,7 @@ export const tickerItems = [
   "Shivam Dhar",
   "CS Student",
   "IILM University",
-  "Greater Noida",
+  "Delhi",
   "2026",
   "github.com/theshivamdhar",
   "workwithshivamd@gmail.com",

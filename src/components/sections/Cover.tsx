@@ -1,9 +1,16 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
-import { motion, useAnimate, type Variants } from 'framer-motion';
+import { motion, useAnimate, useReducedMotion, AnimatePresence } from 'framer-motion';
 import Stamp from '../ui/Stamp';
 import Ticker from '../ui/Ticker';
 import WashiTape from '../ui/WashiTape';
+import AvailableBadge from '../ui/AvailableBadge';
+import DotField from '../dots/DotField';
+import { goToSection } from '../../lib/navigate';
+import PhotoDots from '../dots/PhotoDots';
+import { PeriodLetter } from '../ui/StampLetters';
+import { letterVariant } from '../ui/stampVariants';
 import { tickerItems } from '../../data/content';
+import { mastheadIssue } from '../../data/dates';
 
 const NAME_CHARS = [
   { ch: 'S', cls: 'tilt-a' }, { ch: 'H', cls: 'tilt-b' }, { ch: 'I', cls: 'tilt-c' },
@@ -14,23 +21,45 @@ const SURNAME_CHARS = [
   { ch: 'R', cls: 'tilt-d' }, { ch: '.', cls: 'tilt-e', red: true },
 ];
 
+const TAGLINES = ['are intuitive.', 'ship on time.', 'solve real problems.', 'look the part.'];
+
+// Rotates only while the hero is on screen; static for reduced motion.
+function RotatingTagline() {
+  const ref = useRef<HTMLDivElement>(null);
+  const reduced = useReducedMotion();
+  const [i, setI] = useState(0);
+  const [visible, setVisible] = useState(true);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const obs = new IntersectionObserver(([e]) => setVisible(e.isIntersecting));
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, []);
+  useEffect(() => {
+    if (reduced || !visible) return;
+    const t = setInterval(() => setI((n) => (n + 1) % TAGLINES.length), 2400);
+    return () => clearInterval(t);
+  }, [reduced, visible]);
+  return (
+    <div ref={ref} className="hero-tagline" aria-live="off">
+      <span className="ht-lead">I design and build things that</span>
+      <span className="ht-slot">
+        <AnimatePresence mode="wait" initial={false}>
+          <motion.em
+            key={i}
+            initial={{ opacity: 0, y: 14 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -14 }}
+            transition={{ duration: 0.35, ease: 'easeOut' }}
+          >{TAGLINES[i]}</motion.em>
+        </AnimatePresence>
+      </span>
+    </div>
+  );
+}
+
 const EASE = [0.22, 1, 0.36, 1] as [number, number, number, number];
-
-const letterVariant: Variants = {
-  hidden: { opacity: 0, y: 60 },
-  visible: (i: number) => ({
-    opacity: 1, y: 0,
-    transition: { delay: 0.1 + i * 0.04, duration: 0.6, ease: EASE },
-  }),
-};
-
-const stampVariant: Variants = {
-  hidden: { scale: 1.4, opacity: 0 },
-  visible: (i: number) => ({
-    scale: 1, opacity: 1,
-    transition: { delay: 0.8 + i * 0.15, type: 'spring' as const, stiffness: 400, damping: 18 },
-  }),
-};
 
 // ─── Easter Egg: Web Audio stamp sound ───────────────────────────────────────
 function playStampSound() {
@@ -74,6 +103,42 @@ function EasterEggReceipt({ visible }: { visible: boolean }) {
       <div className="er-dots">• • • • • • • • • • • • • • • • •</div>
       <div className="er-line er-small">KEEP THIS RECEIPT. YOU EARNED IT.</div>
     </motion.div>
+  );
+}
+
+// ─── Stamp slam wrapper: y-slam from above + ink glow on land ────────────────
+interface StampSlamProps {
+  size: 'lg' | 'md' | 'sm';
+  angle: number;
+  label: string;
+  delay: number;
+  isBuilder?: boolean;
+  onClick?: () => void;
+}
+function StampSlamWrapper({ size, angle, label, delay, isBuilder, onClick }: StampSlamProps) {
+  const [landed, setLanded] = useState(false);
+  return (
+    <div className="stamp-slam-wrap" data-cursor="stamp">
+      <motion.div
+        initial={{ y: -30, opacity: 0 }}
+        animate={{ y: 0, opacity: 1 }}
+        transition={{ delay, type: 'spring', stiffness: 500, damping: 20 }}
+        onAnimationComplete={() => setLanded(true)}
+        onClick={onClick}
+        style={{ cursor: isBuilder ? 'pointer' : undefined }}
+        title={isBuilder ? 'Click me...' : undefined}
+      >
+        <Stamp size={size} angle={angle}>{label}</Stamp>
+      </motion.div>
+      {landed && (
+        <motion.span
+          className="stamp-ink-glow"
+          initial={{ scale: 0, opacity: 1 }}
+          animate={{ scale: 3, opacity: 0 }}
+          transition={{ duration: 0.35, ease: 'easeOut' }}
+        />
+      )}
+    </div>
   );
 }
 
@@ -152,7 +217,7 @@ export default function Cover() {
   }, []);
 
   return (
-    <section className="hero torn-bottom" data-section="hero" data-screen-label="01 Hero" ref={heroRef}>
+    <section className="cover" data-section="hero" data-screen-label="01 Hero" ref={heroRef}>
       <svg width="0" height="0" style={{ position: 'absolute' }} aria-hidden="true">
         <defs>
           <filter id="stamp-roughen">
@@ -183,24 +248,7 @@ export default function Cover() {
       {/* Easter egg: receipt popup */}
       <EasterEggReceipt visible={receiptVisible} />
 
-      {/* faint background words */}
-      <div className="hero-bg-words" aria-hidden="true">
-        <motion.span
-          style={{ top: '10%', left: '-4%', transform: 'rotate(45deg)' }}
-          initial={{ opacity: 0 }} animate={{ opacity: 0.05 }}
-          transition={{ delay: 1.2, duration: 1 }}
-        >BUILD</motion.span>
-        <motion.span
-          style={{ top: '42%', left: '55%', transform: 'rotate(45deg)' }}
-          initial={{ opacity: 0 }} animate={{ opacity: 0.05 }}
-          transition={{ delay: 1.4, duration: 1 }}
-        >SHIP</motion.span>
-        <motion.span
-          style={{ top: '68%', left: '8%', transform: 'rotate(45deg)' }}
-          initial={{ opacity: 0 }} animate={{ opacity: 0.05 }}
-          transition={{ delay: 1.6, duration: 1 }}
-        >BREAK</motion.span>
-      </div>
+      <DotField tone="paper" />
 
       {/* masthead */}
       <motion.div
@@ -208,9 +256,9 @@ export default function Cover() {
         initial={{ opacity: 0 }} animate={{ opacity: 1 }}
         transition={{ delay: 0.8, duration: 0.6 }}
       >
-        <div className="left">Vol. I &nbsp;·&nbsp; No. 01 &nbsp;·&nbsp; Greater Noida → The Internet</div>
+        <div className="left">Vol. I &nbsp;·&nbsp; No. 01 &nbsp;·&nbsp; Delhi → The Internet</div>
         <div className="center">— THE PERSONAL EDITION —</div>
-        <div className="right">May MMXXVI &nbsp;·&nbsp; free, always</div>
+        <div className="right">{mastheadIssue} &nbsp;·&nbsp; free, always</div>
       </motion.div>
       <motion.div
         className="hero-masthead-thick"
@@ -219,128 +267,87 @@ export default function Cover() {
         transition={{ delay: 0.85, duration: 0.5, ease: 'easeOut' }}
       />
 
-      {/* name — wrapped in useAnimate scope for hero shake */}
-      <h1 className="hero-name ink-bleed" ref={nameRef}>
-        <span ref={scope} style={{ display: 'contents' }}>
-          <span style={{ display: 'block' }}>
-            {NAME_CHARS.map(({ ch, cls }, i) => (
-              <motion.span
-                key={i} className={`letter ${cls}`}
-                custom={i} variants={letterVariant}
-                initial="hidden" animate="visible"
-              >{ch}</motion.span>
-            ))}
-          </span>
-          <span style={{ display: 'block' }}>
-            {SURNAME_CHARS.map(({ ch, cls, red }, i) => (
-              <motion.span
-                key={i} className={`letter ${cls}`}
-                custom={NAME_CHARS.length + i} variants={letterVariant}
-                initial="hidden" animate="visible"
-                style={red ? { color: 'var(--red)' } : undefined}
-              >{ch}</motion.span>
-            ))}
-          </span>
-        </span>
-      </h1>
+      {/* ── Cover spread: words on the left, the whole photograph on the right ── */}
+      <div className="cover-grid">
+        <div className="cover-copy">
+          <AvailableBadge className="hero-avail" />
 
-      {/* ── Two-column body: photo (left 65%) + stamps (right 35%) ── */}
-      <div className="hero-body-grid">
-        {/* Left: hero photo */}
-        <motion.div
-          className="hero-body-left"
-          initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.9, duration: 0.7, ease: EASE }}
-        >
-          <figure className="hero-photo" style={{ width: '100%', maxWidth: '100%', margin: 0 }}>
-            {/* WashiTape corner on top-left of photo */}
-            <WashiTape
-              variant="corner"
-              style={{ top: -14, left: 20, zIndex: 5 }}
-            />
-            <span className="hp-tape left" />
-            <span className="hp-tape right" />
-            <img
-              className="hp-img"
-              src="/images/hero-life-wall.jpg"
-              alt="Shivam at Laracon India 2026 in front of the LIFE Magazine signing wall"
-            />
-            <figcaption className="hp-caption">
-              <span><span className="red">●</span>&nbsp; Plate I</span>
-              <span className="center">
-                The author, in front of the LIFE Magazine wall — Laracon.in 2026, Ahmedabad.
+          {/* name — wrapped in useAnimate scope for hero shake */}
+          <h1 className="hero-name ink-bleed" ref={nameRef}>
+            <span ref={scope} style={{ display: 'contents' }}>
+              <span style={{ display: 'block' }}>
+                {NAME_CHARS.map(({ ch, cls }, i) => (
+                  <motion.span
+                    key={i} className={`letter ${cls}`}
+                    custom={i} variants={letterVariant}
+                    initial="hidden" animate="visible"
+                  >{ch}</motion.span>
+                ))}
               </span>
-              <span>Photo · uncredited</span>
-            </figcaption>
-          </figure>
-        </motion.div>
+              <span style={{ display: 'block' }}>
+                {SURNAME_CHARS.map(({ ch, cls, red }, i) => {
+                  const charIndex = NAME_CHARS.length + i;
+                  if (ch === '.' && red) {
+                    return <PeriodLetter key={i} charIndex={charIndex} cls={cls} />;
+                  }
+                  return (
+                    <motion.span
+                      key={i} className={`letter ${cls}`}
+                      custom={charIndex} variants={letterVariant}
+                      initial="hidden" animate="visible"
+                      style={red ? { color: 'var(--red)' } : undefined}
+                    >{ch}</motion.span>
+                  );
+                })}
+              </span>
+            </span>
+          </h1>
 
-        {/* Right: stamps + washi tape label */}
-        <div className="hero-body-right">
-          <div className="hero-stamps-col">
-            {[
-              { size: 'lg' as const, angle: -8, label: 'Builder', isBuilder: true },
-              { size: 'md' as const, angle: 5,  label: 'Ships Things', isBuilder: false },
-              { size: 'sm' as const, angle: -3, label: 'Est. 2005', isBuilder: false },
-            ].map((s, i) => (
-              <motion.div
-                key={s.label}
-                custom={i}
-                variants={stampVariant}
-                initial="hidden"
-                animate="visible"
-                onClick={s.isBuilder ? handleBuilderClick : undefined}
-                style={s.isBuilder ? { cursor: 'pointer' } : undefined}
-                title={s.isBuilder ? 'Click me...' : undefined}
-              >
-                <Stamp size={s.size} angle={s.angle}>{s.label}</Stamp>
-              </motion.div>
-            ))}
-          </div>
+          <RotatingTagline />
 
-          {/* Greater Noida sticker */}
-          <motion.span
-            className="sticker"
-            style={{ transform: 'rotate(-3deg)', alignSelf: 'flex-end' }}
-            initial={{ opacity: 0, rotate: 0 }} animate={{ opacity: 1, rotate: -3 }}
-            transition={{ delay: 1.1, duration: 0.5 }}
-          >
-            Greater Noida → Internet
-          </motion.span>
+          <p className="cover-intro">
+            Computer Science student at IILM University and web developer from Delhi.
+          </p>
 
-          {/* Washi tape vertical strip — right edge, slides in */}
-          <div className="washi-vertical-wrap">
-            <WashiTape
-              variant="vertical"
-              height={200}
-              animate
-              delay={1.4}
-              style={{ position: 'relative' }}
-            >
-              2026
-            </WashiTape>
+          <div className="cover-actions">
+            <button type="button" className="cover-btn solid" onClick={(e) => goToSection('projects', e)}>
+              See my work ↓
+            </button>
+            <a className="cover-btn" href="/cv.pdf" download="Shivam_Dhar_CV.pdf">Download CV</a>
           </div>
         </div>
+
+        <motion.div
+          className="cover-photo-cell"
+          initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.5, duration: 0.7, ease: EASE }}
+        >
+          <figure className="cover-photo" data-cursor="photo">
+            <WashiTape variant="corner" style={{ top: -14, left: 20, zIndex: 5 }} />
+            <div className="cover-photo-frame">
+            <img
+              src="/images/hero-life-wall.jpg"
+              width={1448}
+              height={1086}
+              alt="Shivam at Laracon India 2026 in front of the LIFE Magazine signing wall"
+            />
+              <PhotoDots delay={0.2} />
+            </div>
+            <figcaption>
+              <span className="red">●</span> Plate I · The author at the LIFE wall — Laracon.in 2026, Ahmedabad.
+            </figcaption>
+          </figure>
+
+          <div className="cover-stamp top">
+            <StampSlamWrapper size="lg" angle={-8} label="Builder" delay={1.0} isBuilder onClick={handleBuilderClick} />
+          </div>
+          <div className="cover-stamp bottom">
+            <StampSlamWrapper size="md" angle={5} label="Ships Things" delay={1.2} />
+          </div>
+        </motion.div>
       </div>
 
-      <div className="hero-scroll-cue" aria-hidden="true">
-        <span>scroll</span>
-        <span className="line" />
-        <span>↓</span>
-      </div>
-
-      {/* Margin annotation — bottom left */}
-      <motion.div
-        className="hero-margin-annotation"
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 0.6 }}
-        transition={{ delay: 2, duration: 0.8 }}
-        aria-hidden="true"
-      >
-        note to self: stop tweaking. ship it.
-      </motion.div>
-
-      <div className="hero-footer-block">
+      <div className="cover-ticker">
         <Ticker items={tickerItems} />
       </div>
     </section>

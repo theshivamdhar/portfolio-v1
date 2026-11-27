@@ -1,51 +1,49 @@
-import { motion, useInView } from 'framer-motion';
-import { useRef, useState, useEffect } from 'react';
+import { motion, useInView, useReducedMotion, useScroll, useMotionValueEvent } from 'framer-motion';
+import { useRef, useState, useEffect, useCallback } from 'react';
 import { experience, education } from '../../data/content';
 import { PrintRevealBlock } from '../ui/PrintReveal';
+import DotField from '../dots/DotField';
+import DotChapter from '../dots/DotChapter';
+import DotMorph from '../dots/DotMorph';
+import { briefcaseShape, capShape, cupShape } from '../dots/shapes';
+import { useMediaQuery } from '../../hooks/useMediaQuery';
+import { issuedLong, issuedShortLower } from '../../data/dates';
 // Bidirectional timing: entrance 0.5s, exit 0.3s (60%)
 const ENTRANCE = { duration: 0.5, ease: [0.22, 1, 0.36, 1] as [number,number,number,number] };
 
 // ─── Typewriter for "Shivam Dhar" ────────────────────────────────────────────
+const TAB_SHAPES = [briefcaseShape, capShape, cupShape];
+
+const TABS = ['Performance History', 'Technical Specifications', 'Hospitality Requirements'];
+
 const TYPEWRITER_TEXT = 'Shivam Dhar';
 
 function TypewriterName({ trigger }: { trigger: boolean }) {
-  const [displayed, setDisplayed] = useState('');
-  const [showCursor, setShowCursor] = useState(false);
-  const isReducedMotion =
-    typeof window !== 'undefined' &&
-    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const [typed, setTyped] = useState('');
+  const [cursorDone, setCursorDone] = useState(false);
+  const isReducedMotion = useReducedMotion();
 
   useEffect(() => {
-    if (!trigger) return;
-    if (isReducedMotion) {
-      setDisplayed(TYPEWRITER_TEXT);
-      return;
-    }
-
-    setDisplayed('');
-    setShowCursor(true);
+    if (!trigger || isReducedMotion) return;
     let i = 0;
-
+    let cursorTimer: ReturnType<typeof setTimeout> | undefined;
     const interval = setInterval(() => {
       i++;
-      setDisplayed(TYPEWRITER_TEXT.slice(0, i));
+      setTyped(TYPEWRITER_TEXT.slice(0, i));
       if (i >= TYPEWRITER_TEXT.length) {
         clearInterval(interval);
         // Cursor blinks 3 times then disappears (3 × 500ms = 1500ms)
-        setTimeout(() => setShowCursor(false), 1600);
+        cursorTimer = setTimeout(() => setCursorDone(true), 1600);
       }
     }, 72);
-
-    return () => clearInterval(interval);
+    return () => { clearInterval(interval); if (cursorTimer) clearTimeout(cursorTimer); };
   }, [trigger, isReducedMotion]);
 
-  if (isReducedMotion) {
-    return <em style={{ color: 'var(--red)', fontStyle: 'italic' }}>{TYPEWRITER_TEXT}</em>;
-  }
-
+  const text = isReducedMotion ? TYPEWRITER_TEXT : typed;
+  const showCursor = trigger && !isReducedMotion && !cursorDone;
   return (
     <em style={{ color: 'var(--red)', fontStyle: 'italic' }}>
-      {displayed}
+      {text}
       {showCursor && <span className="typewriter-cursor" />}
     </em>
   );
@@ -78,9 +76,32 @@ export default function CV() {
   const riderRef = useRef<HTMLDivElement>(null);
   const isInView = useInView(riderRef, { once: true, amount: 0.1 });
 
+  // Tabs: on large screens the section is pinned and scroll progress picks the tab;
+  // on small screens (or reduced motion) the tabs are plain buttons.
+  const reduced = useReducedMotion();
+  const pinned = useMediaQuery('(min-width: 1024px) and (min-height: 700px)') && !reduced;
+  const pinRef = useRef<HTMLDivElement>(null);
+  const [tab, setTab] = useState(0);
+  // the dots beside the name regroup into a different object for each tab
+  const tabShape = useCallback(() => TAB_SHAPES[tab](230), [tab]);
+  const { scrollYProgress } = useScroll({ target: pinRef, offset: ['start start', 'end end'] });
+  useMotionValueEvent(scrollYProgress, 'change', (v) => {
+    if (pinned) setTab(Math.min(TABS.length - 1, Math.max(0, Math.floor(v * TABS.length))));
+  });
+  const selectTab = (i: number) => {
+    setTab(i);
+    const el = pinRef.current;
+    if (pinned && el) {
+      const top = el.getBoundingClientRect().top + window.scrollY;
+      window.scrollTo({ top: top + ((i + 0.5) / TABS.length) * (el.offsetHeight - window.innerHeight), behavior: 'smooth' });
+    }
+  };
+
   return (
     <section className="sheet" data-section="experience" data-screen-label="04 Experience">
+      <DotField sticky />
       <div className="sheet-inner" style={{ position: 'relative' }}>
+        <DotChapter word="proof." note="the honest version." />
         <header className="sec-head">
           <div className="sec-num ink-bleed">04</div>
           <div>
@@ -92,6 +113,8 @@ export default function CV() {
         </header>
 
         {/* Bidirectional rider container */}
+        <div ref={pinRef} className={pinned ? 'cv-pin' : undefined} style={pinned ? { height: `${TABS.length * 90}vh` } : undefined}>
+        <div className={pinned ? 'cv-pin-sticky' : undefined}>
         <motion.div
           className="rider"
           ref={riderRef}
@@ -124,21 +147,37 @@ export default function CV() {
           />
 
           <div className="rider-head">
+            <DotMorph className="rider-morph" build={tabShape} color="#14110D" />
             <h3 className="title">
               Artist Rider — <TypewriterName trigger={isInView} />
             </h3>
             <dl className="rider-meta">
-              <div><dt>Tour</dt><dd>Greater Noida → The Internet</dd></div>
+              <div><dt>Tour</dt><dd>Delhi → The Internet</dd></div>
               <div><dt>Season</dt><dd>2024 — Present</dd></div>
               <div><dt>Document Ref</dt><dd>SD-CV-2026-V1</dd></div>
-              <div><dt>Issued</dt><dd className="red">28 May 2026 · Delhi</dd></div>
+              <div><dt>Issued</dt><dd className="red">{issuedLong} · Delhi</dd></div>
             </dl>
           </div>
           <div className="rider-rule" />
 
-          <div className="rider-cols">
+          <div className="rider-tabs" role="tablist" aria-label="CV sections">
+            {TABS.map((t, i) => (
+              <button
+                key={t}
+                type="button"
+                role="tab"
+                aria-selected={tab === i}
+                className={tab === i ? 'on' : ''}
+                onClick={() => selectTab(i)}
+              >
+                <span className="rt-num">{['I.', 'II.', 'III.'][i]}</span> {t}
+              </button>
+            ))}
+          </div>
+
+          <div className="rider-cols tabbed">
             {/* COL 1 — Experience */}
-            <div className="rider-col">
+            <div className={`rider-col${tab === 0 ? ' on' : ''}`} role="tabpanel" aria-hidden={tab !== 0}>
               <div className="col-num">I.</div>
               <h4 className="col-head">Performance History</h4>
               {experience.map((e, i) => (
@@ -168,7 +207,7 @@ export default function CV() {
             </div>
 
             {/* COL 2 — Education */}
-            <div className="rider-col">
+            <div className={`rider-col${tab === 1 ? ' on' : ''}`} role="tabpanel" aria-hidden={tab !== 1}>
               <div className="col-num">II.</div>
               <h4 className="col-head">Technical Specifications</h4>
               {education.map((e, i) => (
@@ -197,7 +236,7 @@ export default function CV() {
             </div>
 
             {/* COL 3 — Hospitality */}
-            <div className="rider-col">
+            <div className={`rider-col${tab === 2 ? ' on' : ''}`} role="tabpanel" aria-hidden={tab !== 2}>
               <div className="col-num">III.</div>
               <h4 className="col-head">Hospitality Requirements</h4>
 
@@ -274,23 +313,51 @@ export default function CV() {
             <span className="sig">Shivam Dhar</span>
           </div>
 
-          {/* APPROVED stamp — slam with ink spread */}
+          {/* CV download — press feel, same as contact submit */}
+          <motion.a
+            href="/cv.pdf"
+            download="Shivam_Dhar_CV.pdf"
+            data-cursor="stamp"
+            whileHover={{ y: -1, boxShadow: '0 4px 10px rgba(0,0,0,0.18)' }}
+            whileTap={{ scaleY: 0.92, scaleX: 0.98, boxShadow: '0 1px 3px rgba(0,0,0,0.12)' }}
+            transition={{ type: 'spring', stiffness: 500, damping: 20 }}
+            style={{
+              display: 'inline-block',
+              marginTop: 20,
+              transformOrigin: 'bottom center',
+              fontFamily: 'var(--ff-mono)',
+              fontSize: 11,
+              letterSpacing: '0.2em',
+              textTransform: 'uppercase',
+              border: '1.5px solid var(--ink)',
+              padding: '10px 20px',
+              color: 'var(--ink)',
+              textDecoration: 'none',
+              background: 'transparent',
+              cursor: 'pointer',
+            }}
+          >
+            Download CV ↓
+          </motion.a>
+
+          {/* APPROVED stamp — slams from above, ink spreads on impact */}
           <motion.div
             className="approved-stamp"
-            initial={{ scale: 1.4, opacity: 0, rotate: -15 }}
-            whileInView={{ scale: 1, opacity: 0.78, rotate: -8 }}
+            data-cursor="stamp"
+            initial={{ y: -40, scale: 1.4, opacity: 0, rotate: -15 }}
+            whileInView={{ y: 0, scale: 1, opacity: 0.78, rotate: -8 }}
             viewport={{ once: true, amount: 0.2 }}
             transition={{
               delay: 0.8,
               type: 'spring',
-              stiffness: 400,
-              damping: 15,
+              stiffness: 600,
+              damping: 18,
             }}
-            style={{ position: 'absolute', bottom: '12%', right: '6%', zIndex: 5 }}
+            style={{ position: 'absolute', bottom: '12%', right: '6%', zIndex: 5, pointerEvents: 'auto' }}
           >
             APPROVED
-            <span className="sub">witnessed · 28 may 2026</span>
-            {/* Ink spread radial effect */}
+            <span className="sub">witnessed · {issuedShortLower}</span>
+            {/* Ink spread — CSS animation fires after stamp lands (~1.2s) */}
             <div
               className="ink-spread"
               style={{
@@ -303,6 +370,8 @@ export default function CV() {
             />
           </motion.div>
         </motion.div>
+        </div>
+        </div>
       </div>
     </section>
   );
