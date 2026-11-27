@@ -146,7 +146,7 @@ export default function CV() {
                 <div className="rc-stamp">APPROVED</div>
                 <Barcode sku="SD-CV-2026" width={220} height={44} />
                 <p>thank you for scrolling. hire again soon.</p>
-                <a className="rc-download" href="/cv.pdf" download="Shivam_Dhar_CV.pdf">Download CV ↓</a>
+                <a className="rc-download" href="/Shivam_Dhar_CV.pdf" download="Shivam_Dhar_CV.pdf">Download CV ↓</a>
               </div>
             </div>
             {!reduced && <div ref={head} className="rc-printline" aria-hidden="true" />}

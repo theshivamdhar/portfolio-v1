@@ -313,7 +313,7 @@ export default function Cover() {
             <button type="button" className="cover-btn solid" onClick={(e) => goToSection('projects', e)}>
               See my work ↓
             </button>
-            <a className="cover-btn" href="/cv.pdf" download="Shivam_Dhar_CV.pdf">Download CV</a>
+            <a className="cover-btn" href="/Shivam_Dhar_CV.pdf" download="Shivam_Dhar_CV.pdf">Download CV</a>
           </div>
         </div>
 

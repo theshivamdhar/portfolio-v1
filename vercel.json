@@ -1,0 +1,5 @@
+{
+  "redirects": [
+    { "source": "/cv.pdf", "destination": "/Shivam_Dhar_CV.pdf", "permanent": false }
+  ]
+}
