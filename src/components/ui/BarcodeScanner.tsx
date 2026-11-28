@@ -59,7 +59,7 @@ export function BarcodeScanner({ children }: { children: React.ReactNode }) {
               background: 'var(--ink)',
               color: 'var(--paper)',
               fontFamily: 'var(--ff-mono)',
-              fontSize: '9px',
+              fontSize: '11px',
               letterSpacing: '0.12em',
               lineHeight: 1.9,
               padding: '14px 18px',

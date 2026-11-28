@@ -19,14 +19,14 @@ export const personal = {
 
 export interface Stat {
   value: number; label: string;
-  from?: number; decimals?: number; prefix?: string; suffix?: string; group?: boolean;
+  decimals?: number; prefix?: string; suffix?: string; group?: boolean;
 }
 
 export const projects = [
   {
     n: "I",
     stats: [
-      { value: 2009, from: 1990, group: false, label: 'trading since' },
+      { value: 2009, group: false, label: 'trading since' },
       { value: 4, label: 'services' },
       { value: 2, label: 'offices' },
     ],
@@ -96,13 +96,14 @@ export const projects = [
     tag: "Feature · the one I use",
     name: "Why Am I Broke",
     dek: "Google Sheets was boring and manual. So I fixed that.",
-    status: "SHIPPED",
+    status: "UNDER MAINTENANCE",
     body: [
       "I couldn't track my money without it feeling like homework. Every app was either too simple or too complicated. Google Sheets worked but felt like work. So I built something that didn't.",
       "Expense tracking with a real UI. Built for a hackathon, kept going after. FastAPI backend, React frontend, PostgreSQL. Android app too. We didn't win. Built something real anyway.",
     ],
-    tags: ["React", "FastAPI", "PostgreSQL", "Android", "Hackathon", "Shipped"],
-    stamp: "Shipped",
+    tags: ["React", "FastAPI", "PostgreSQL", "Android", "Hackathon", "Under Maintenance"],
+    stamp: "Under Maintenance",
+    worksStamp: true,
     media: "PROJECT.03 · APP VIEW",
     tone: "crimson" as const,
     link: "github.com/theshivamdhar/Brokers",
@@ -123,13 +124,14 @@ export const projects = [
     tag: "Feature · the ongoing one",
     name: "Velora",
     dek: "52,000 files indexed per second. Any file found in under 1ms.",
-    status: "IN PRODUCTION",
+    status: "UNDER CONSTRUCTION",
     body: [
       "I have three Google accounts and a laptop with 45,000 files. Finding anything was a nightmare. So I built something that indexes your entire drive and finds any file before you finish typing.",
       "Built on Electron with React and SQLite FTS5. Adaptive threading. SHA-256 duplicate detection. Soft-delete with restore. 232 test assertions. This is the serious one. Still going.",
     ],
-    tags: ["Electron", "React", "SQLite", "Desktop App", "In Production"],
-    stamp: "In Production",
+    tags: ["Electron", "React", "SQLite", "Desktop App", "Under Construction"],
+    stamp: "Under Construction",
+    worksStamp: true,
     media: "PROJECT.04 · HOME SCREEN",
     tone: "default" as const,
     link: null,
@@ -168,7 +170,7 @@ export const projects = [
     n: "VI",
     stats: [
       { value: 100, suffix: '%', label: 'of data stays on your device' },
-      { value: 0, from: 99, label: 'servers involved' },
+      { value: 0, label: 'servers involved' },
     ],
     accent: "#C92A1C",
     edition: "ED. 06 / 07",

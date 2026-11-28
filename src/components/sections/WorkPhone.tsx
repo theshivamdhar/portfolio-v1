@@ -124,7 +124,10 @@ export default function WorkPhone({ renderProject, accentStyle }: {
       preload.disconnect();
       row.querySelectorAll('img').forEach((img) => { img.loading = 'eager'; });
     }, { rootMargin: '150% 0px' });
-    preload.observe(root);
+    // (waiting for the first scroll keeps these from competing with the cover photo)
+    const startPreload = () => preload.observe(root);
+    if (window.scrollY > 40) startPreload();
+    else window.addEventListener('scroll', startPreload, { once: true, passive: true });
 
     const observer = new ResizeObserver(measure);
     [pin, window_, ...bodies].forEach((el) => observer.observe(el));
@@ -138,6 +141,7 @@ export default function WorkPhone({ renderProject, accentStyle }: {
       clearTimeout(timer);
       observer.disconnect();
       preload.disconnect();
+      window.removeEventListener('scroll', startPreload);
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('touchstart', touchStart);
       window.removeEventListener('touchend', touchEnd);

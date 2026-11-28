@@ -8,7 +8,6 @@ import Stamp from '../ui/Stamp';
 import { useMagnet } from '../../hooks/useMagnet';
 import WashiTape from '../ui/WashiTape';
 import { DevelopImage } from '../ui/DevelopImage';
-import CountUp from '../ui/CountUp';
 import DotField from '../dots/DotField';
 import { projects, type Stat } from '../../data/content';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
@@ -100,6 +99,19 @@ function FileCard({ card, label }: { card: { head: string; big: string; sub: str
 }
 
 type Project = typeof projects[number];
+
+// Figures are shown at their real value straight away: a half-counted number reads as a false one.
+const formatStat = ({ value, decimals = 0, prefix = '', suffix = '', group = true }: Omit<Stat, 'label'>) =>
+  prefix + value.toLocaleString('en-US', { minimumFractionDigits: decimals, maximumFractionDigits: decimals, useGrouping: group }) + suffix;
+
+/** A work-site sign for projects that are still being built or repaired. */
+function WorksSign({ label }: { label: string }) {
+  return (
+    <span className="works-sign">
+      <span className="works-label"><i aria-hidden="true" />{label}</span>
+    </span>
+  );
+}
 const accentStyle = (p: Project) => ({ ['--accent' as string]: p.accent }) as React.CSSProperties;
 
 // ─── Shared pieces (used by both the vertical list and the pinned showcase) ───
@@ -138,8 +150,8 @@ function ProjectMedia({ p, idx, total, stampAngle }: { p: Project; idx: number; 
           >Featured</motion.div>
         </div>
       )}
-      <div className="stamp-overlay">
-        <SlamStamp angle={stampAngle}>{p.stamp}</SlamStamp>
+      <div className={`stamp-overlay${p.worksStamp ? ' works' : ''}`}>
+        {p.worksStamp ? <WorksSign label={p.stamp} /> : <SlamStamp angle={stampAngle}>{p.stamp}</SlamStamp>}
       </div>
       <div className="proj-meta-strip">
         <span><span className="dot">●</span> {p.tags[0]}</span>
@@ -165,7 +177,7 @@ function ProjectText({ p }: { p: Project }) {
           {(p.stats as Stat[]).map(({ label, ...n }) => (
             <div key={label}>
               <dt>{label}</dt>
-              <dd><CountUp {...n} /></dd>
+              <dd>{formatStat(n)}</dd>
             </div>
           ))}
         </dl>

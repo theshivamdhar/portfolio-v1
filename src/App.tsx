@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
-import { motion, AnimatePresence, MotionConfig } from 'framer-motion';
+import { motion, AnimatePresence, MotionConfig, useReducedMotion } from 'framer-motion';
+import { getLenis } from './lib/lenis';
 import { PageLoader } from './components/ui/PageLoader';
 import { CursorProvider } from './context/CursorContext';
 import GrainOverlay from './components/layout/GrainOverlay';
@@ -22,15 +23,21 @@ export default function App() {
   const [active, setActive] = useState('hero');
   const [progress, setProgress] = useState(0);
 
-  // Loader — shows on first visit per session, not on back-navigation
-  const [showLoader, setShowLoader] = useState(() => {
-    try {
-      const seen = sessionStorage.getItem('portfolio-loaded');
-      if (!seen) { sessionStorage.setItem('portfolio-loaded', '1'); return true; }
-    } catch { /* sessionStorage unavailable */ }
-    return false;
-  });
+  // The opening plays on every load and reload
+  const [showLoader, setShowLoader] = useState(true);
+  const reducedMotion = useReducedMotion();
   const handleLoaderDone = useCallback(() => setShowLoader(false), []);
+  // hold the page still while the opening plays, so you always arrive at the cover
+  useEffect(() => {
+    if (!showLoader) return;
+    window.scrollTo(0, 0);
+    document.documentElement.classList.add('is-loading');
+    getLenis()?.stop();
+    return () => {
+      document.documentElement.classList.remove('is-loading');
+      getLenis()?.start();
+    };
+  }, [showLoader]);
 
   // Konami easter egg
   const [konamiActive, setKonamiActive] = useState(false);
@@ -102,8 +109,9 @@ export default function App() {
           <motion.div
             key="page-loader"
             data-page-loader
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.4, ease: 'easeOut' }}
+            // the finished sheet lifts away; with reduced motion it simply fades
+            exit={reducedMotion ? { opacity: 0 } : { y: '-104%' }}
+            transition={{ duration: 0.7, ease: [0.76, 0, 0.24, 1] }}
             style={{
               position: 'fixed', inset: 0, zIndex: 10000,
               background: 'var(--paper)',
@@ -111,6 +119,7 @@ export default function App() {
             }}
           >
             <PageLoader onDone={handleLoaderDone} />
+            <div className="loader-edge" aria-hidden="true" />
           </motion.div>
         )}
       </AnimatePresence>

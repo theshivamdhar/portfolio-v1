@@ -8,8 +8,10 @@
     <meta name="theme-color" content="#F3ECDE" />
     <link rel="canonical" href="https://portfolio-livid-sigma-eq6h1nsvfp.vercel.app/" />
 
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <!-- "?v=2" makes browsers drop the old cached icon -->
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=2" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2" />
 
     <!-- Social share cards -->
     <meta property="og:type" content="website" />
@@ -57,11 +59,22 @@
       <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Crimson+Pro:ital,wght@0,400;0,500;0,600;1,400&family=Special+Elite&family=Caveat:wght@500;700&family=Inter:wght@400;500;600&family=Anton&display=swap" />
     </noscript>
 
-    <link rel="preload" as="image" href="/images/hero-life-wall.jpg" />
-    <style>body { background: #F3ECDE; }</style>
+    <link rel="preload" as="image" type="image/webp" imagesrcset="/images/hero-900.webp 900w, /images/hero-1448.webp 1448w" imagesizes="(max-width: 1023px) 92vw, 56vw" fetchpriority="high" />
+    <style>
+      body { background: #F3ECDE; margin: 0; }
+      /* the frame of the opening screen, drawn before any script or web font has downloaded */
+      .splash { position: fixed; inset: 0; font: 11px/1.5 "Courier New", monospace; letter-spacing: 0.22em; text-transform: uppercase; color: #6B6358; }
+      .splash p { position: absolute; left: 24px; right: 24px; margin: 0; }
+      .splash .t { top: 24px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; padding-bottom: 12px; border-bottom: 5px solid #C92A1C; }
+      .splash .b { bottom: 66px; text-align: center; }
+    </style>
+    <script>
+      // a reload always starts again at the cover
+      if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+    </script>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root"><div class="splash" aria-hidden="true"><p class="t"><span>Vol. I · No. 01</span><span>Delhi → The Internet</span></p><p class="b">mixing the ink</p></div></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

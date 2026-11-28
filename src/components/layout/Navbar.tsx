@@ -56,7 +56,9 @@ export default function Navbar({ active, onJump }: NavbarProps) {
 
       {/* Phone: solid top bar + full-screen menu */}
       <div className="mnav-bar">
-        <button className="mnav-logo" onClick={(e) => go('hero', e)} aria-label="Back to top">SD<span>.</span></button>
+        <button className="mnav-logo" onClick={(e) => go('hero', e)} aria-label="Shivam Dhar, back to top">
+          <img src="/favicon.svg?v=2" width={40} height={40} alt="" />
+        </button>
         <span className="mnav-current">{SECTIONS.find((s) => s.id === active)?.label}</span>
         <a className="mnav-talk" href={whatsappUrl} target="_blank" rel="noopener noreferrer">Let&apos;s talk</a>
         <button

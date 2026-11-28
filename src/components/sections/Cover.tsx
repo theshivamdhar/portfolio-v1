@@ -320,18 +320,21 @@ export default function Cover() {
         <motion.div
           className="cover-photo-cell"
           initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.5, duration: 0.7, ease: EASE }}
+          transition={{ delay: 0.1, duration: 0.45, ease: EASE }}
         >
           <figure className="cover-photo" data-cursor="photo">
             <WashiTape variant="corner" style={{ top: -14, left: 20, zIndex: 5 }} />
             <div className="cover-photo-frame">
             <img
               src="/images/hero-life-wall.jpg"
+              srcSet="/images/hero-900.webp 900w, /images/hero-1448.webp 1448w"
+              sizes="(max-width: 1023px) 92vw, 56vw"
+              fetchPriority="high"
               width={1448}
               height={1086}
               alt="Shivam at Laracon India 2026 in front of the LIFE Magazine signing wall"
             />
-              <PhotoDots delay={0.2} />
+              <PhotoDots speed={2} />
             </div>
             <figcaption>
               <span className="red">●</span> Plate I · The author at the LIFE wall — Laracon.in 2026, Ahmedabad.

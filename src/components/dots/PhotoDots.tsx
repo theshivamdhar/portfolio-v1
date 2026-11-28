@@ -24,7 +24,7 @@ function anchor(position: string): [number, number] {
  * assemble it and dissolve into the sharp original. Plays once. If anything fails, the
  * cover is removed and the photo is simply there.
  */
-export default function PhotoDots({ delay = 0 }: { delay?: number }) {
+export default function PhotoDots({ delay = 0, speed = 1 }: { delay?: number; /** 2 = twice as fast */ speed?: number }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const reduced = useReducedMotion();
   const [done, setDone] = useState(false);
@@ -74,7 +74,8 @@ export default function PhotoDots({ delay = 0 }: { delay?: number }) {
       }
       let data: Uint8ClampedArray;
       try {
-        octx.drawImage(img, sx, sy, sw, sh, dx, dy, dw, dh);
+        if (style.objectFit === 'cover') octx.drawImage(img, sx, sy, sw, sh, dx, dy, dw, dh);
+        else octx.drawImage(img, dx, dy, dw, dh);
         data = octx.getImageData(0, 0, cols, rows).data;
       } catch { setDone(true); return; }
 
@@ -99,7 +100,7 @@ export default function PhotoDots({ delay = 0 }: { delay?: number }) {
         // wait until the full-screen page loader has gone, so the show is not hidden behind it
         if (!start && document.querySelector('[data-page-loader]')) { raf = requestAnimationFrame(tick); return; }
         if (!start) start = now + delay * 1000;
-        const t = Math.max(0, (now - start) / 1000);
+        const t = Math.max(0, (now - start) / 1000) * speed;
         const fade = Math.max(0, (t - STAGGER - FLY) / FADE);
         ctx.clearRect(0, 0, w, h);
         canvas.style.background = 'transparent';
@@ -134,7 +135,7 @@ export default function PhotoDots({ delay = 0 }: { delay?: number }) {
     io.observe(canvas);
 
     return () => { cancelled = true; io.disconnect(); cancelAnimationFrame(raf); img.removeEventListener('load', play); };
-  }, [reduced, delay]);
+  }, [reduced, delay, speed]);
 
   if (reduced || done) return null;
   return <canvas ref={ref} className="photo-dots" aria-hidden="true" />;
